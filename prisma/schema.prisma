@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+  EXTRA_ACTIVE
+}
+
+enum FoodType {
+  FOOD
+  DRINK
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String?
+  gender        Gender
+  age           Int
+  height        Float    // in cm
+  weight        Float    // in kg
+  goalWeight    Float    // in kg
+  activityLevel ActivityLevel @default(SEDENTARY)
+  
+  // Calorie Banking Config
+  bufferConfig  Json?    // e.g., { "extraCalories": 1000 }
+  bufferDays    String[] // e.g., ["Saturday", "Sunday"]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  foodLogs          FoodLog[]
+  dailyStats        DailyStat[]
+  sentFriendships   Friendship[] @relation("FriendshipSender")
+  receivedFriendships Friendship[] @relation("FriendshipReceiver")
+}
+
+model FoodLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  name        String
+  calories    Int
+  protein     Float?
+  carbs       Float?
+  fat         Float?
+  alcohol     Float? @default(0)
+  type        FoodType @default(FOOD)
+  timestamp   DateTime @default(now())
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Friendship {
+  id          String           @id @default(uuid())
+  senderId    String
+  sender      User             @relation("FriendshipSender", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User             @relation("FriendshipReceiver", fields: [receiverId], references: [id])
+  status      FriendshipStatus @default(PENDING)
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([senderId, receiverId])
+}
+
+model DailyStat {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  date         DateTime 
+  weight       Float?   // in kg
+  calories     Int
+  protein      Float
+  carbs        Float
+  fat          Float
+  fiber        Float
+  alcohol      Float? @default(0)
+  satietyScore Int      // 1-10
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, date])
+}
